@@ -11,8 +11,8 @@ void initDwenguino() {
   // LEDs off, LCD backlight on, motor directions low
   dwenguino::expanderBegin();
 
-  dwenguinoLCD.begin(16, 2);
-  dwenguinoLCD.clear();
+  // 8-bit interface, 16x2, display on and cleared
+  dwenguinoLCD.init();
 
   pinMode(SW_W, INPUT_PULLUP);
   pinMode(SW_S, INPUT_PULLUP);

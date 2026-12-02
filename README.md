@@ -48,6 +48,14 @@ esptool, gdb/openocd, file system tools), not those of the other Espressif chips
 - `esp32/libraries/DwengoCompatibilityLayer/`: the Dwenguino API
   (`Dwenguino.h`, `DwenguinoLCD.h`, `DwenguinoMotor.h`, `Pitches.h`).
 - `esp32/libraries/Servo/`: the Arduino `Servo` API on the ESP32 LEDC peripheral.
+- `esp32/libraries/LiquidCrystal_AIP31068/`: driver for the board's LCD
+  (AIP31068, I2C 0x3E), version 1.0.5 by Andriy Golovnya. Changed here: the I2C
+  constructor takes the bus as an optional fourth argument (the LCD is on
+  `Wire1`; upstream always uses `Wire`), `architectures=esp32` so this copy
+  wins over an installed upstream copy, and the `CustomChars` example's
+  `clock` array is renamed (it clashed with libc `clock()`).
+- `esp32/libraries/SoftSPIB/`: version 1.1.1, unchanged; LiquidCrystal_AIP31068's
+  SPI variant includes it.
 - `release.json`: package version, upstream arduino-esp32 version, GitHub
   repository and the tools the package depends on.
 - `scripts/release.py`: builds the release archive and updates the index.
@@ -81,6 +89,53 @@ Existing Dwenguino programs build unchanged when they use the symbolic names
 (`LED0`, `SW_N`, `MOTOR_1_0`, `SERVO_1`, ...). Programs with the old board's
 pin numbers (`digitalWrite(13, ...)`, `32 + n` for the LEDs) need `LED13` and
 `LED0 + n` instead.
+
+## LCD
+
+The 16x2 LCD (AIP31068) is on `Wire1` at 0x3E; its backlight is `LCD_BL`.
+With `Dwenguino.h`, `initDwenguino()` sets it up and `dwenguinoLCD` is ready
+(`dwenguinoLCD.print(...)`, `setCursor(col, row)`, `backlightOn()`).
+Sketches that do not call `initDwenguino()` use the library directly:
+
+```cpp
+#include <Dwenguino.h>                    // for LCD_BL on the expander
+#include <LiquidCrystal_AIP31068_I2C.h>
+
+LiquidCrystal_AIP31068_I2C lcd(0x3E, 16, 2, Wire1);
+
+void setup() {
+  lcd.init();                             // not begin(): init() selects 8-bit mode
+  pinMode(LCD_BL, OUTPUT);
+  digitalWrite(LCD_BL, HIGH);
+  lcd.print("Hello, world!");
+}
+```
+
+See the `HelloWorld_Dwenguino_v3` example.
+
+## Examples
+
+**File > Examples > DwengoCompatibilityLayer > Explore** has one sketch per
+part of the board:
+
+| Example | Shows |
+| --- | --- |
+| `01_LEDs` | `LED13`, `LED0` .. `LED7` and the `LEDS` register |
+| `02_Buttons` | the five buttons, press counting |
+| `03_LCD` | text, numbers, backlight, custom characters, bar graph, cursor, scrolling |
+| `04_Buzzer` | a tune with `Pitches.h`, the buttons as a piano (needs JP1) |
+| `05_Servos` | both servos, turned with the buttons |
+| `06_Motors` | both DC motors, speed with the buttons, `MOT_FAULT` |
+| `07_AnalogInputs` | `A0` .. `A7` on the LCD, LEDs and Serial Plotter |
+| `08_System` | supply voltage (`PIN_VIN_SENSE`), chip temperature, chip, memory, MAC |
+| `09_TouchInputs` | `A0` .. `A7` as touch pads |
+| `10_I2CScanner` | devices on `Wire` (Qwiic) and `Wire1` (expander, LCD) |
+| `11_ExpanderPins` | `EXP_P10` .. `EXP_P12` on the header |
+| `12_SerialPort` | `Serial0` on J8, bridged to USB `Serial` |
+| `13_WiFiScan` | WiFi networks around, browsed with the buttons |
+| `14_BoardTest` | a guided test of the whole board, step by step |
+
+`Welcome`, `Buttons` and `Motors` are the original Dwenguino examples.
 
 ## Publishing a release
 
@@ -136,3 +191,6 @@ it (and the one in TinyUF2's `board.h`) once a PID is allocated.
 
 arduino-esp32 is LGPL-2.1 (its `LICENSE.md` is included in each release
 archive). The Dwenguino library is LGPL-2.1, like the original Dwenguino library.
+SoftSPIB is BSD-licensed (`LICENSE.md`). LiquidCrystal_AIP31068 has no license
+file upstream (red-scorp/LiquidCrystal_AIP31068); get its author's permission or
+a license before publishing a release that bundles it.
