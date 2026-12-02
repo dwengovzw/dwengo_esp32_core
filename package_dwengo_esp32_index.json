@@ -19,8 +19,8 @@
           },
           "url": "https://github.com/dwengovzw/dwengo_esp32_core/releases/download/1.0.0/dwengo-esp32-1.0.0.tar.bz2",
           "archiveFileName": "dwengo-esp32-1.0.0.tar.bz2",
-          "checksum": "SHA-256:2aeda6e8f903501b6c0072b5839ce517b370c7ce55a12f77ca413f21c5af1d75",
-          "size": "54205974",
+          "checksum": "SHA-256:716d472d41f3bae40efe31f1d766653917816474dd4e1ceb0df75a23b5ae350c",
+          "size": "54205689",
           "boards": [
             {
               "name": "Dwenguino v3"
