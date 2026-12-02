@@ -1,0 +1,21 @@
+{
+  "version": "1.0.0",
+  "github": {
+    "org": "dwengovzw",
+    "repo": "dwengo_esp32_core"
+  },
+  "upstream": {
+    "version": "4.0.0",
+    "index": "https://espressif.github.io/arduino-esp32/package_esp32_index.json",
+    "license": "https://raw.githubusercontent.com/espressif/arduino-esp32/{version}/LICENSE.md"
+  },
+  "tools": [
+    "esp-x32",
+    "xtensa-esp-elf-gdb",
+    "openocd-esp32",
+    "esptool_py",
+    "mkspiffs",
+    "mklittlefs",
+    "esp32s3-libs"
+  ]
+}
