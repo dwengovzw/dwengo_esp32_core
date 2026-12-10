@@ -56,6 +56,9 @@ esptool, gdb/openocd, file system tools), not those of the other Espressif chips
   `clock` array is renamed (it clashed with libc `clock()`).
 - `esp32/libraries/SoftSPIB/`: version 1.1.1, unchanged; LiquidCrystal_AIP31068's
   SPI variant includes it.
+- `esp32/libraries/DwenguinoWIFI/`: the DwenguinoWIFI API of the original Dwenguino
+  (which drove an ESP-01 module with AT commands) on the built-in WiFi; see
+  [WiFi](#wifi).
 - `release.json`: package version, upstream arduino-esp32 version, GitHub
   repository and the tools the package depends on.
 - `scripts/release.py`: builds the release archive and updates the index.
@@ -89,6 +92,45 @@ Existing Dwenguino programs build unchanged when they use the symbolic names
 (`LED0`, `SW_N`, `MOTOR_1_0`, `SERVO_1`, ...). Programs with the old board's
 pin numbers (`digitalWrite(13, ...)`, `32 + n` for the LEDs) need `LED13` and
 `LED0 + n` instead.
+
+### Pins of the original Dwenguino
+
+The v3 has the same EXP connector as the original Dwenguino (v2.0). `D0` .. `D23`
+are the v3 pins on the connector pins of the original board's Arduino pins 0 .. 23,
+so code and expansion boards that use these names drive the same connector pins:
+
+| Name | EXP | v3 | | Name | EXP | v3 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `D0` (`RX`) | 35 | GPIO44 | | `D12` (`MISO`) | 11 | GPIO13 |
+| `D1` (`TX`) | 33 | GPIO43 | | `D13` (`LED13`, `SCK`) | 9 | GPIO12 |
+| `D2` (`MOSI`) | 31 | GPIO11 | | `D14` (`SCL`) | 7 | GPIO34 |
+| `D3` | 29 | GPIO14 | | `D15` (`SDA`) | 5 | GPIO35 |
+| `D4` | 27 | GPIO15 | | `D16` (`SW_N`) | 36 | GPIO36 |
+| `D5` | 25 | GPIO16 | | `D17` (`SW_E`) | 34 | GPIO37 |
+| `D6` | 23 | GPIO17 | | `D18` (`SW_S`) | 32 | GPIO38 |
+| `D7` | 21 | GPIO18 | | `D19` (`SW_W`) | 30 | GPIO39 |
+| `D8` | 19 | GPIO21 | | `D20` (`LCD_BL`) | 28 | TCA9555 P13 |
+| `D9` | 17 | GPIO26 | | `D21` (`EXP_P12`) | 26 | TCA9555 P12 |
+| `D10` (`SS`) | 15 | GPIO10 | | `D22` (`EXP_P11`) | 24 | TCA9555 P11 |
+| `D11` | 13 | GPIO33 | | `D23` (`EXP_P10`) | 22 | TCA9555 P10 |
+
+`D20` .. `D23` are expander pins: digital only. The expansion-board names of the
+original variant are defined on the same connector pins: `RGB_1_R/G/B` (`D11`,
+`D14`, `D15`), `RGB_2_R/G/B` (`A6`, `A5`, `A4`), `RGB_3_R/G/B` (`A3`, `A2`, `A1`),
+`SERVO_3` .. `SERVO_6` (`D19` .. `D16`), `SOUND_1` (`A4`), `SONAR_1_TRIG/ECHO`
+(`A1`, `A0`), `SONAR_2_TRIG/ECHO` (`A3`, `A2`), and `PIN_SPI_MOSI/MISO/SCK/SS`.
+
+### PWM
+
+`analogWrite()`, `tone()`, `Servo` and the DC motors all use the LEDC peripheral:
+**8 channels** (one per pin) and **4 timers** (one per frequency) for the whole
+board. Servos (50 Hz), motors (20 kHz), `analogWrite()` (1 kHz) and `tone()` each
+use their own frequency. A ninth PWM pin does not work; `Servo` and `DCMotor`
+then print a message on `Serial`. An RGB LED takes three channels.
+
+With `Dwenguino.h`, PWM pins behave as on the original Dwenguino:
+`pinMode(pin, OUTPUT)` leaves a running PWM signal alone (in the ESP32 core it
+would stop it), and `digitalWrite()` stops it.
 
 ## LCD
 
@@ -136,6 +178,36 @@ part of the board:
 | `14_BoardTest` | a guided test of the whole board, step by step |
 
 `Welcome`, `Buttons` and `Motors` are the original Dwenguino examples.
+
+## WiFi
+
+`DwenguinoWIFI` keeps the API of the original Dwenguino's library, so its
+programs build unchanged:
+
+```cpp
+#include <Dwenguino.h>
+#include <DwenguinoWIFI.h>
+
+DwenguinoWIFI wifi("network name", "password");
+
+void light(const char* query, char* result) {   // GET /light?...
+  snprintf(result, MAX_RESPONSE_LENGTH, "%d", analogRead(A0));
+}
+
+void setup() {
+  initDwenguino();
+  wifi.setupESP();                              // connect, start the server on port 80
+  wifi.routeManager.addRouteHandler("light", light);
+  dwenguinoLCD.print(wifi.localIP().toString());
+}
+
+void loop() {
+  wifi.handleHTTPRequest();
+}
+```
+
+`sendCommand()` and `respondToClient()` (AT commands to the ESP-01) do nothing
+on the v3. See the `SensorServer` example.
 
 ## Publishing a release
 
