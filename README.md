@@ -225,11 +225,12 @@ One-time setup: enable GitHub Pages for this repository (branch `main`, folder
    It downloads the upstream release (checked against Espressif's index),
    applies the overlay and writes `dist/dwengo-esp32-<version>.tar.bz2`.
 3. Create the GitHub release `<version>` and attach that archive.
-4. Update the index and commit it:
+4. Update the index, commit and push it (Pages serves the pushed `main`):
 
    ```sh
    python3 scripts/release.py index
    git add package_dwengo_esp32_index.json && git commit -m "Release <version>"
+   git push origin main
    ```
 
 To test a release before publishing, serve `dist/` locally and point the
